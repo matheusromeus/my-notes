@@ -102,6 +102,29 @@ logic is correct independent of the UI.
 
 ---
 
+## 2026-06-21 — Day 1 (cont.): vault picker + rename guard rails
+
+Added three user-requested native features (a longer wishlist had Electron/Obsidian
+terms — devtools, tabs, panels — that don't apply to a native SwiftUI app, so we scoped
+to the parts that do):
+
+1. **Choose vault & list compatible files.** `Vault.swift` saves the chosen folder as a
+   security-scoped bookmark in `UserDefaults` and re-resolves it next launch.
+   `NotesModel.chooseVault` swaps the `FileStore` to the new root and reloads. The
+   sidebar gets a "Choose Vault…" button using `SwiftUI.fileImporter([.folder])`; the
+   root row now shows the vault's name. Only `.md` files are listed (unchanged).
+2. **Warn on duplicate filename when renaming.** New `FileStore.renameStrict` throws
+   `destinationExists` instead of silently appending " 2". `NotesModel.commitRename`
+   also pre-checks siblings for a friendly message.
+3. **Warn on forbidden characters.** `NameValidator` rejects empty names and
+   `/ \ : * ? " < > |` + control chars; the UI shows a warning alert.
+
+UI: a Rename… context-menu item opens a rename dialog (alert + TextField); validation
+failures dismiss it and show a warning alert (kept separate so two alerts never fight).
+
+Tests grew to **10/10** (added `renameStrict` duplicate rejection + `NameValidator`
+cases). Rebuilt and relaunched the macOS app — runs clean. See ADR 0008.
+
 ## How to pick up from here
 - macOS: already built; `open build/dd/Build/Products/Debug/Notes.app`.
 - iOS: once `xcrun simctl list runtimes` shows an iOS runtime, see

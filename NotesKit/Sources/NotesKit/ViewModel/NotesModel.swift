@@ -10,10 +10,23 @@ import SwiftUI
 @MainActor
 @Observable
 public final class NotesModel {
-    public let store: FileStore
+    /// Recreated when the user switches vault (its `root` is the chosen folder).
+    public private(set) var store: FileStore
+    /// The currently chosen vault (notes root) folder.
+    public private(set) var vaultURL: URL
 
     /// The whole folder tree (root + everything inside).
     public var root: FolderNode?
+
+    // MARK: - UI state for pickers / dialogs / alerts
+    /// Drives the "Choose Vault…" folder picker.
+    public var showVaultPicker = false
+    /// The note currently being renamed (drives the rename dialog).
+    public var renameTarget: NoteFile?
+    /// Text bound to the rename dialog's field.
+    public var renameText: String = ""
+    /// A user-facing warning to show in an alert (duplicate / bad characters).
+    public var alertMessage: String?
     /// Which folder is selected in the sidebar.
     public var selectedFolder: URL?
     /// Which note is selected in the list.
@@ -28,9 +41,35 @@ public final class NotesModel {
     /// The file the editor text belongs to (so a late save can't hit the wrong file).
     private var loadedNoteURL: URL?
 
-    public init(store: FileStore = FileStore()) {
-        self.store = store
+    public init(store: FileStore? = nil) {
+        if let store {
+            self.store = store
+            self.vaultURL = store.root
+        } else {
+            // Use the saved vault if there is one, else the default location.
+            let url = Vault.resolve() ?? NotesLocation.rootURL()
+            self.vaultURL = url
+            self.store = FileStore(root: url)
+        }
     }
+
+    // MARK: - Vault (choose the notes root folder)
+
+    /// Switch to a user-chosen folder, remember it, and reload its `.md` files.
+    public func chooseVault(_ url: URL) async {
+        Vault.save(url)
+        vaultURL = url
+        store = FileStore(root: url)
+        selectedFolder = url
+        selectedNote = nil
+        noteText = ""
+        loadedNoteURL = nil
+        root = nil
+        await load()
+    }
+
+    /// Display name of the current vault (its folder name).
+    public var vaultName: String { vaultURL.lastPathComponent }
 
     // MARK: - Loading
 
@@ -118,5 +157,62 @@ public final class NotesModel {
             loadedNoteURL = nil
         }
         await load()
+    }
+
+    // MARK: - Rename (with validation + duplicate warning)
+
+    /// Open the rename dialog for a note.
+    public func beginRename(_ note: NoteFile) {
+        renameTarget = note
+        renameText = note.title
+    }
+
+    /// Validate and commit the rename. Sets `alertMessage` on any problem.
+    public func commitRename() async {
+        guard let target = renameTarget else { return }
+        let newName = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Close the dialog first so its alert and any warning alert don't clash.
+        renameTarget = nil
+
+        // No-op if unchanged.
+        if newName == target.title { return }
+
+        // 1. Forbidden characters / empty name.
+        if let problem = NameValidator.validate(newName) {
+            alertMessage = problem.errorDescription
+            return
+        }
+
+        // 2. Duplicate name in the same folder (nice message before we even try).
+        let folderURL = target.url.deletingLastPathComponent()
+        if let folder = root.flatMap({ find($0, url: folderURL) }) {
+            let clash = folder.notes.contains {
+                $0.url != target.url && $0.title.localizedCaseInsensitiveCompare(newName) == .orderedSame
+            }
+            if clash {
+                alertMessage = "A note named “\(newName)” already exists in this folder."
+                return
+            }
+        }
+
+        // 3. Do it. renameStrict still guards against any race/missed clash.
+        do {
+            let newURL = try await store.renameStrict(target.url, to: newName)
+            await load()
+            if let renamed = root.flatMap({ findNote($0, url: newURL) }) {
+                await open(renamed)
+            }
+        } catch {
+            alertMessage = error.localizedDescription
+        }
+    }
+
+    private func findNote(_ node: FolderNode, url: URL) -> NoteFile? {
+        if let n = node.notes.first(where: { $0.url == url }) { return n }
+        for sub in node.subfolders {
+            if let hit = findNote(sub, url: url) { return hit }
+        }
+        return nil
     }
 }

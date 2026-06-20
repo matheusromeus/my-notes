@@ -36,6 +36,7 @@ we decided, why, and the trade-offs.
 - [`adr/0005-shared-noteskit-package.md`](adr/0005-shared-noteskit-package.md)
 - [`adr/0006-xcodegen-project-generation.md`](adr/0006-xcodegen-project-generation.md)
 - [`adr/0007-local-run-no-sandbox.md`](adr/0007-local-run-no-sandbox.md)
+- [`adr/0008-vault-folder-and-name-validation.md`](adr/0008-vault-folder-and-name-validation.md)
 
 ## Project layout
 ```

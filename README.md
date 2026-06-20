@@ -10,7 +10,7 @@ Live inline markdown styling · Plain `.md` files · iCloud sync for free · No 
 [![Swift](https://img.shields.io/badge/Swift-6.0-orange.svg)](https://swift.org)
 [![SwiftUI](https://img.shields.io/badge/UI-SwiftUI%20%2B%20TextKit%202-purple.svg)](#)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-8%2F8%20passing-brightgreen.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-10%2F10%20passing-brightgreen.svg)](#testing)
 
 </div>
 
@@ -45,6 +45,10 @@ Apple Notes*.
   re-highlighting, so a 10,000-line note stays smooth.
 - 📁 **Real folders** — the sidebar mirrors actual directories on disk. What you see in
   Finder is what you see in the app.
+- 🗄️ **Choose your vault** — point the app at any folder; it lists the `.md` files and
+  remembers your choice across launches.
+- 🛟 **Safe renames** — warns on duplicate names and forbidden characters instead of
+  silently mangling files.
 - ☁️ **iCloud sync, zero sync code** — notes live in iCloud Drive; iCloud does the
   syncing. Nothing proprietary.
 - 💾 **Never lose a keystroke** — debounced autosave, plus a forced save on note-switch

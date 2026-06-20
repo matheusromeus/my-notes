@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The whole app screen: a three-column layout (folders | notes | editor),
 /// which is exactly how Apple Notes and Mail are built on both platforms.
@@ -27,6 +28,18 @@ public struct ContentView: View {
                 Task { await model.flushSave() }
             }
         }
+        // App-wide warning alert (duplicate name / forbidden characters).
+        .alert(
+            "Can’t Rename",
+            isPresented: Binding(
+                get: { model.alertMessage != nil },
+                set: { if !$0 { model.alertMessage = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) { model.alertMessage = nil }
+        } message: {
+            Text(model.alertMessage ?? "")
+        }
     }
 }
 
@@ -38,7 +51,7 @@ struct SidebarView: View {
         List(selection: $model.selectedFolder) {
             if let root = model.root {
                 OutlineGroup([root], id: \.id, children: \.subfoldersOptional) { folder in
-                    Label(folder.url == root.url ? "All Notes" : folder.name,
+                    Label(folder.url == root.url ? model.vaultName : folder.name,
                           systemImage: folder.url == root.url ? "tray.full" : "folder")
                         .tag(folder.url)
                 }
@@ -46,9 +59,24 @@ struct SidebarView: View {
         }
         .toolbar {
             Button {
+                model.showVaultPicker = true
+            } label: {
+                Label("Choose Vault", systemImage: "externaldrive.badge.plus")
+            }
+            Button {
                 Task { await model.newFolder() }
             } label: {
                 Label("New Folder", systemImage: "folder.badge.plus")
+            }
+        }
+        // Folder picker: shows NSOpenPanel on macOS, document picker on iOS.
+        .fileImporter(
+            isPresented: $model.showVaultPicker,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: false
+        ) { result in
+            if case .success(let urls) = result, let url = urls.first {
+                Task { await model.chooseVault(url) }
             }
         }
     }
@@ -70,6 +98,11 @@ struct NoteListView: View {
                 .padding(.vertical, 2)
                 .tag(note)
                 .contextMenu {
+                    Button {
+                        model.beginRename(note)
+                    } label: {
+                        Label("Rename…", systemImage: "pencil")
+                    }
                     Button(role: .destructive) {
                         Task { await model.delete(note) }
                     } label: {
@@ -79,6 +112,20 @@ struct NoteListView: View {
             }
         }
         .searchable(text: $model.search, placement: .sidebar, prompt: "Search notes")
+        // Rename dialog with live validation on submit.
+        .alert(
+            "Rename Note",
+            isPresented: Binding(
+                get: { model.renameTarget != nil },
+                set: { if !$0 { model.renameTarget = nil } }
+            )
+        ) {
+            TextField("Name", text: $model.renameText)
+            Button("Rename") { Task { await model.commitRename() } }
+            Button("Cancel", role: .cancel) { model.renameTarget = nil }
+        } message: {
+            Text("Enter a new name for the note.")
+        }
         .navigationTitle("Notes")
         .onChange(of: model.selectedNote) { _, note in
             if let note { Task { await model.open(note) } }

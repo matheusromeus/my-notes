@@ -46,6 +46,36 @@ final class FileStoreTests: XCTestCase {
         XCTAssertNotEqual(a.url, b.url) // second one becomes "Untitled 2.md"
     }
 
+    func testRenameStrictRejectsDuplicate() async throws {
+        let root = tempRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = FileStore(root: root)
+
+        let a = try await store.createNote(in: root, title: "Alpha")
+        _ = try await store.createNote(in: root, title: "Beta")
+
+        // Renaming Alpha → Beta must fail (Beta already exists).
+        do {
+            _ = try await store.renameStrict(a.url, to: "Beta")
+            XCTFail("expected destinationExists error")
+        } catch let error as FileStoreError {
+            XCTAssertEqual(error, .destinationExists)
+        }
+
+        // Renaming to a free name works.
+        let renamed = try await store.renameStrict(a.url, to: "Gamma")
+        XCTAssertEqual(renamed.lastPathComponent, "Gamma.md")
+    }
+
+    func testNameValidatorCatchesForbiddenAndEmpty() {
+        XCTAssertEqual(NameValidator.validate(""), .empty)
+        XCTAssertEqual(NameValidator.validate("   "), .empty)
+        XCTAssertEqual(NameValidator.validate("a/b"), .forbiddenCharacters)
+        XCTAssertEqual(NameValidator.validate("a:b"), .forbiddenCharacters)
+        XCTAssertEqual(NameValidator.validate("with|pipe"), .forbiddenCharacters)
+        XCTAssertNil(NameValidator.validate("Perfectly fine name"))
+    }
+
     func testTrashRemovesNote() async throws {
         let root = tempRoot()
         defer { try? FileManager.default.removeItem(at: root) }
