@@ -125,6 +125,26 @@ failures dismiss it and show a warning alert (kept separate so two alerts never 
 Tests grew to **10/10** (added `renameStrict` duplicate rejection + `NameValidator`
 cases). Rebuilt and relaunched the macOS app — runs clean. See ADR 0008.
 
+## 2026-06-21 — Day 1 (cont.): iOS app running in the Simulator
+
+The iOS platform/runtime download finished (iOS 26.5), so I built and ran the iOS app.
+
+- **One iOS-only compile error:** UIKit names the type `NSTextStorage.EditActions`,
+  while AppKit uses `NSTextStorageEditActions`. Fixed the iOS branch of
+  `MarkdownEditor.swift` (macOS branch keeps the AppKit name). **Lesson:** identical-
+  looking AppKit/UIKit APIs sometimes differ in spelling — `#if os()` branches catch it.
+- Booted the **iPhone 17** simulator, installed, and launched. Seeded a welcome note +
+  a `Work/Standup.md` into the app's Documents container and relaunched.
+- **Verified visually** with `xcrun simctl io … screenshot` (this captures the simulator
+  directly, so it works even though the Mac terminal can't screen-record). The note list
+  renders, and the editor shows full live-inline markdown: dimmed `#`/`**`/`` ` ``
+  markers, bold/italic, inline code with background, blue link text, dimmed list markers.
+  Screenshots saved to `docs/media/`.
+- Added a tiny, guarded launch-argument affordance (`-autoOpenFirst`) so an automated
+  run can open the first note for screenshots; it does nothing in normal use.
+
+**Both apps now build and run:** macOS (window) and iOS (Simulator), sharing one engine.
+
 ## How to pick up from here
 - macOS: already built; `open build/dd/Build/Products/Debug/Notes.app`.
 - iOS: once `xcrun simctl list runtimes` shows an iOS runtime, see

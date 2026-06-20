@@ -77,6 +77,14 @@ public final class NotesModel {
         let tree = await store.loadTree()
         root = tree
         if selectedFolder == nil { selectedFolder = tree.url }
+
+        // Test affordance: launch with `-autoOpenFirst` to open the first note on
+        // launch (used for automated screenshots/verification). No effect normally.
+        if selectedNote == nil,
+           ProcessInfo.processInfo.arguments.contains("-autoOpenFirst"),
+           let first = visibleNotes.first {
+            await open(first)
+        }
     }
 
     /// The folder node currently selected (defaults to root).

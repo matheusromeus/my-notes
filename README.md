@@ -37,6 +37,18 @@ Apple Notes*.
    sidebar         note list              live editor
 ```
 
+## Screenshots
+
+<div align="center">
+
+| Live markdown editor | Note list |
+|:--:|:--:|
+| <img src="docs/media/ios-editor.png" width="280"> | <img src="docs/media/ios-list.png" width="280"> |
+
+*iOS app. The macOS app shares the same engine in a three-column layout.*
+
+</div>
+
 ## Features
 
 - ✍️ **Live inline markdown** — headings grow, `**bold**` turns bold, syntax markers
