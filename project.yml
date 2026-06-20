@@ -1,0 +1,67 @@
+# XcodeGen spec. This file *generates* Notes.xcodeproj with `xcodegen generate`.
+# We keep the project description in readable YAML (and in git) instead of the
+# opaque .xcodeproj format. See docs/learn/00-xcode-and-targets.md.
+name: Notes
+options:
+  bundleIdPrefix: com.kevz.notes
+  deploymentTarget:
+    macOS: "15.0"
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+packages:
+  NotesKit:
+    path: NotesKit
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  # ---------------- macOS app ----------------
+  NotesMac:
+    type: application
+    platform: macOS
+    sources:
+      - Apps/Mac
+    dependencies:
+      - package: NotesKit
+    settings:
+      base:
+        PRODUCT_NAME: Notes
+        PRODUCT_BUNDLE_IDENTIFIER: com.kevz.notes.mac
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Notes
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        # Local/personal run: ad-hoc sign, no Developer account required.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        # No sandbox so the app can read the iCloud Drive / Documents folder
+        # directly without entitlements (fine for a personal build).
+        ENABLE_APP_SANDBOX: NO
+
+  # ---------------- iOS app ----------------
+  NotesiOS:
+    type: application
+    platform: iOS
+    sources:
+      - Apps/iOS
+    dependencies:
+      - package: NotesKit
+    settings:
+      base:
+        PRODUCT_NAME: Notes
+        PRODUCT_BUNDLE_IDENTIFIER: com.kevz.notes.ios
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Notes
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # Make the app's notes visible/editable in the Files app.
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
